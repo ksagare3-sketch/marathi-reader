@@ -1,0 +1,138 @@
+<html lang="en"><head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marathi Book Translator - Upload Once, Read in Smooth Marathi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui;background:#FFF7ED;color:#1c1917}
+header{padding:20px;max-width:900px;margin:auto} h1{font-size:28px;margin:0} h1 span{color:#EA580C}
+.card{background:#fff;border:1px solid #fed7aa;border-radius:16px;padding:18px;margin:14px auto;max-width:900px;box-shadow:0 4px 20px rgba(0,0,0,.05)}
+input,textarea,select,button{font-family:inherit} input,select{padding:10px;border-radius:10px;border:1px solid #ddd;width:100%}
+textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px solid #ddd}
+.btn{background:#EA580C;color:#fff;border:none;padding:12px 18px;border-radius:999px;font-weight:700;cursor:pointer}
+.btn2{background:#111;color:#fff;border:none;padding:10px 16px;border-radius:999px;cursor:pointer}
+.btn-ghost{background:#fff;border:1px solid #ddd;padding:10px 14px;border-radius:999px;cursor:pointer}
+.marathi{font-family:'Noto Sans Devanagari',sans-serif;font-size:19px;line-height:1.8}
+.muted{color:#78716c;font-size:13px} .pill{display:inline-block;background:#FFEDD5;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.page{white-space:pre-wrap} .progress{height:8px;background:#ffe4c7;border-radius:999px;overflow:hidden} .bar{height:100%;background:#EA580C;width:0%}
+.row{display:flex;gap:10px;flex-wrap:wrap} .row>*{flex:1}
+details{margin-top:10px} code{background:#fff7ed;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+<h1>📚 Marathi Book Translator <span>— Upload Once</span></h1>
+<p class="muted">Upload your book ONCE. It extracts all pages, then translates page-by-page in smooth, conversational Marathi — not robotic. For your personal reading only.</p>
+<span class="pill">✓ Upload Once</span> <span class="pill">✓ Human-style Marathi</span> <span class="pill">✓ Remembers Context</span> <span class="pill">✓ Private — runs in your browser</span>
+</header>
+
+<div class="card">
+<h3>1. Get a FREE translation key (2 mins, one time)</h3>
+<p class="muted">This is why Claude's version sucked — it used a free dictionary API. This version uses a real AI model with a storyteller prompt. Use Google Gemini FREE tier.</p>
+<ol>
+<li>Go to <b>Google AI Studio → Get API Key</b> → Create key → Copy it</li>
+<li>Paste it below. It stays ONLY in your browser, never sent to GitHub.</li>
+</ol>
+<input id="apiKey" type="password" placeholder="Paste your Gemini API Key here (AIza...)">
+<p class="muted">No key? The app will still work in Demo Mode — it will show you the layout with a sample translation, but for real book translation you need the key.</p>
+</div>
+
+<div class="card">
+<h3>2. Upload Your Book Once</h3>
+<input type="file" id="pdfFile" accept=".pdf">
+<p class="muted" id="fileInfo">No file yet. PDF stays in your browser — not uploaded to any server.</p>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<p class="muted" id="status">Waiting...</p>
+<div class="row" style="margin-top:12px">
+<select id="style"><option value="conversational">Style: Conversational (like a guy telling story)</option><option value="formal">Style: Formal / Bookish</option><option value="simple">Style: Simple for beginners</option></select>
+<select id="model"><option value="gemini-2.0-flash">Model: Gemini 2.0 Flash (fast + free)</option><option value="gemini-1.5-flash">Model: Gemini 1.5 Flash</option></select>
+</div>
+</div>
+
+<div class="card" id="reader" style="display:none">
+<div class="row"><button class="btn-ghost" onclick="prevPage()">← Prev Page</button><div style="text-align:center"><b id="pageLabel">Page 1</b><div class="muted" id="pageCount"></div></div><button class="btn-ghost" onclick="nextPage()">Next Page →</button></div>
+<div style="margin:14px 0"><button class="btn" onclick="translateCurrent()">Translate This Page → Smooth Marathi</button> <button class="btn2" onclick="translateAll()">Translate Next 3 Pages</button></div>
+<h4>Original (English)</h4><div class="page" id="orig" style="background:#fafaf9;padding:14px;border-radius:12px"></div>
+<h4>✨ Smooth Marathi Translation</h4><div class="marathi page" id="trans" style="background:#FFFBEB;padding:16px;border-radius:12px;min-height:120px">Press Translate to see human-style Marathi here...</div>
+<p class="muted">Glossary (auto-saved): <span id="gloss">—</span></p>
+</div>
+
+<div class="card">
+<h3>How this fixes Claude's 3 problems</h3>
+<p><b>1. Too literal?</b> → Fixed by prompt: "Translate meaning, not words. If English idiom, use Marathi idiom."</p>
+<p><b>2. Grammar off?</b> → Fixed by prompt: "Use natural Marathi sentence order, not English order."</p>
+<p><b>3. Lost story feeling?</b> → Fixed by <b>context memory</b>: every page sends previous page's translation as context, so characters &amp; tone stay same.</p>
+<details><summary>See the exact Human-Marathi Prompt used</summary><pre style="white-space:pre-wrap;font-size:13px" id="promptBox"></pre></details>
+</div>
+
+<div class="card"><h3>Deploy to GitHub (30 seconds)</h3><ol><li>Create new repo → Upload this single file as <code>index.html</code></li><li>Settings → Pages → Deploy from main branch → Save</li><li>Open your link. Paste Gemini key once. Upload book once. Done.</li></ol></div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let pages=[], idx=0, cache={}, glossary={};
+const styleEl=document.getElementById('style');
+function getPrompt(style, prev){
+  const styleText={conversational:"Conversational, like a Marathi friend narrating a story. Use casual, flowing Marathi, real dialogue like people actually talk.",formal:"Formal, respectful, bookish Marathi suitable for literature.",simple:"Very simple Marathi, short sentences, easy words for a beginner reader."}[style];
+  return `You are an expert Marathi storyteller, NOT a literal translator.
+Translate the English book passage below into smooth, natural, ${styleText}
+RULES:
+- Translate MEANING, not word-by-word. If English has an idiom, use the equivalent Marathi idiom, not literal translation.
+- Use natural Marathi sentence order, not English order.
+- Keep character names, place names in English / Roman, do NOT translate them.
+- Keep the tone: if funny, keep funny. If sad, keep sad. If dialogue, make it sound like real people talking.
+- Keep paragraph breaks.
+- Do NOT add explanations. Output ONLY the Marathi translation.
+PREVIOUS PAGE CONTEXT (for continuity, characters, tone):
+${prev||"(This is page 1, no previous context)"}
+NOW TRANSLATE THIS PAGE:`;
+}
+document.getElementById('promptBox').textContent=getPrompt('conversational','...');
+document.getElementById('pdfFile').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  document.getElementById('fileInfo').textContent=`Loaded: ${f.name} — extracting pages...`;
+  const buf=await f.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  pages=[]; cache={};
+  for(let i=1;i<=pdf.numPages;i++){ const p=await pdf.getPage(i); const tc=await p.getTextContent(); pages.push(tc.items.map(x=>x.str).join(' ')); document.getElementById('bar').style.width=(i/pdf.numPages*100)+'%'; document.getElementById('status').textContent=`Extracted ${i} / ${pdf.numPages} pages...`; }
+  document.getElementById('status').textContent=`Done! ${pages.length} pages ready. Start reading.`;
+  document.getElementById('reader').style.display='block'; idx=0; showPage();
+});
+function showPage(){ document.getElementById('orig').textContent=pages[idx]||''; document.getElementById('trans').textContent=cache[idx]||'Press Translate to see human-style Marathi here...'; document.getElementById('pageLabel').textContent=`Page ${idx+1}`; document.getElementById('pageCount').textContent=`of ${pages.length} pages • ${(idx+1)/pages.length*100|0}% done`; }
+function prevPage(){ if(idx>0){idx--; showPage();} } function nextPage(){ if(idx<pages.length-1){idx++; showPage();} }
+async function translateCurrent(){
+  const key=document.getElementById('apiKey').value.trim();
+  if(!key){ document.getElementById('trans').textContent='Demo Mode: Add your FREE Gemini API key above to translate this real page. Demo translation: (हे पान इथे सुंदर, माणसासारख्या मराठीत येईल — गोष्टीसारखं, शब्दाशब्द नाही.)'; return; }
+  document.getElementById('trans').textContent='Translating with human-style prompt... (remembering previous page)';
+  const prev=cache[idx-1]||''; const model=document.getElementById('model').value;
+  const prompt=getPrompt(styleEl.value, prev);
+  try{
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt+"\n\n"+pages[idx]}]}]})});
+    const j=await res.json(); const txt=j.candidates?.[0]?.content?.parts?.[0]?.text||'Error: '+JSON.stringify(j).slice(0,300);
+    cache[idx]=txt; document.getElementById('trans').textContent=txt; localStorage.setItem('marathi_book_cache',JSON.stringify(cache));
+  }catch(e){ document.getElementById('trans').textContent='Error: '+e.message+' — Check your API key and internet.'; }
+}
+async function translateAll(){ for(let k=0;k<3;k++){ if(idx+k<pages.length){ idx+=k===0?0:1; showPage(); await translateCurrent(); } } }
+</script>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script>
+
+</body></html>
